@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MIT 6.824 — Distributed Systems</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* ── RESET & BASE ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #e2ddd4;
+    --border-strong: #c8c2b5;
+
+    --text: #1e1c18;
+    --text-secondary: #5a5448;
+    --text-muted: #9a9082;
+
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-border: #bfdbfe;
+
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+
+    --teal: #0d9488;
+    --teal-bg: #f0fdfa;
+    --teal-border: #99f6e4;
+
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --orange-border: #fed7aa;
+
+    --sidebar-w: 260px;
+    --content-max: 860px;
+    --header-h: 72px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* ── TOP HEADER BAR ── */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--header-h);
+    background: rgba(247, 245, 240, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 2rem;
+    gap: 1rem;
+    z-index: 100;
+  }
+  .top-bar-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .top-bar-logo strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .top-bar-sep { flex: 1; }
+  .top-bar-chips {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .chip.accent { color: var(--accent); border-color: var(--accent-border); background: var(--accent-bg); }
+
+  /* ── HAMBURGER (mobile) ── */
+  .menu-toggle {
+    display: none;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.35rem 0.5rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: flex;
+    padding-top: var(--header-h);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0 3rem;
+    transition: transform 0.25s ease;
+  }
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .sidebar-section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 1.25rem;
+    margin-top: 1.5rem;
+    margin-bottom: 0.4rem;
+  }
+  .sidebar-section-label:first-child { margin-top: 0; }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.45rem 1.25rem;
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 0.83rem;
+    font-weight: 400;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    line-height: 1.35;
+  }
+  .sidebar-item:hover {
+    background: var(--bg);
+    color: var(--text);
+    border-left-color: var(--border-strong);
+  }
+  .sidebar-item.active {
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 500;
+  }
+  .sidebar-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    min-width: 22px;
+    flex-shrink: 0;
+  }
+  .sidebar-item.active .sidebar-num { color: var(--accent); opacity: 0.7; }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 4rem 3rem 3.5rem;
+    border-bottom: 1px solid var(--border);
+    max-width: var(--content-max);
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 20px; height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .hero h1 {
+    font-family: 'Lora', serif;
+    font-weight: 600;
+    font-size: clamp(2.2rem, 4vw, 3.2rem);
+    line-height: 1.15;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-desc {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 300;
+    max-width: 600px;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .hero-stats {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  .stat-val {
+    font-family: 'Lora', serif;
+    font-size: 1.6rem;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+  .stat-divider {
+    width: 1px;
+    background: var(--border);
+    align-self: stretch;
+  }
+
+  /* ── CONTENT AREA ── */
+  .content {
+    max-width: var(--content-max);
+    padding: 2rem 3rem 6rem;
+  }
+
+  /* ── LECTURE CARD ── */
+  .lecture {
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .lecture:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .lecture-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding: 1.4rem 1.6rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .lecture-header:hover { background: var(--bg); }
+
+  .lecture-num {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 2rem;
+    color: var(--border-strong);
+    line-height: 1;
+    min-width: 3rem;
+    transition: color 0.2s;
+    padding-top: 2px;
+  }
+  .lecture:hover .lecture-num, .lecture.open .lecture-num { color: var(--accent); }
+
+  .lecture-title-block { flex: 1; }
+
+  .lecture-category {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.18rem 0.55rem;
+    border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+  }
+  .cat-infra    { background: var(--accent-bg);  color: var(--accent);  border: 1px solid var(--accent-border); }
+  .cat-consensus{ background: var(--purple-bg);  color: var(--purple);  border: 1px solid var(--purple-border); }
+  .cat-coord    { background: var(--teal-bg);    color: var(--teal);    border: 1px solid var(--teal-border); }
+  .cat-database { background: var(--amber-bg);   color: var(--amber);   border: 1px solid var(--amber-border); }
+  .cat-compute  { background: var(--green-bg);   color: var(--green);   border: 1px solid var(--green-border); }
+  .cat-security { background: var(--red-bg);     color: var(--red);     border: 1px solid var(--red-border); }
+  .cat-decentral{ background: var(--orange-bg);  color: var(--orange);  border: 1px solid var(--orange-border); }
+
+  .lecture h2 {
+    font-family: 'Lora', serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .lecture-paper {
+    margin-top: 0.35rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.67rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .lecture-paper span { color: var(--amber); }
+
+  .lecture-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    font-weight: 300;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    background: var(--bg);
+    margin-top: 2px;
+    line-height: 1;
+  }
+  .lecture.open .lecture-toggle {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    transform: rotate(45deg);
+  }
+
+  /* ── LECTURE BODY ── */
+  .lecture-body {
+    display: none;
+    padding: 0 1.6rem 1.6rem;
+    border-top: 1px solid var(--border);
+  }
+  .lecture.open .lecture-body { display: block; }
+
+  /* ── BODY INTERNALS ── */
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+    margin-top: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-label:first-child { margin-top: 1.5rem; }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .overview-text {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    font-weight: 300;
+  }
+  .overview-text strong { color: var(--text); font-weight: 600; }
+
+  /* ── CONCEPT GRID ── */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+  .concept-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    transition: border-color 0.15s;
+  }
+  .concept-card:hover { border-color: var(--border-strong); }
+  .concept-card h4 {
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .concept-card h4::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .concept-card p {
+    font-size: 0.83rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    font-weight: 300;
+  }
+  .concept-card p strong { color: var(--text); font-weight: 600; }
+  .concept-card code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78em;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.05em 0.3em;
+    color: var(--purple);
+  }
+
+  /* ── KEY LIST ── */
+  .key-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+  .key-list li {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.25rem 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .key-list li:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+
+  /* ── TRADEOFF ROW ── */
+  .tradeoff-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .tradeoff-box {
+    flex: 1;
+    min-width: 180px;
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    border: 1px solid;
+  }
+  .tradeoff-box.pro   { background: var(--green-bg);  border-color: var(--green-border); }
+  .tradeoff-box.con   { background: var(--red-bg);    border-color: var(--red-border); }
+  .tradeoff-box.neutral{ background: var(--amber-bg); border-color: var(--amber-border); }
+  .tradeoff-box h5 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+    font-weight: 500;
+  }
+  .tradeoff-box.pro h5    { color: var(--green); }
+  .tradeoff-box.con h5    { color: var(--red); }
+  .tradeoff-box.neutral h5{ color: var(--amber); }
+  .tradeoff-box ul { list-style: none; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.7; font-weight: 300; }
+  .tradeoff-box ul li::before { content: '→ '; opacity: 0.5; }
+
+  /* ── INSIGHT BLOCK ── */
+  .insight-block {
+    margin-top: 0.5rem;
+    background: var(--accent-bg);
+    border: 1px solid var(--accent-border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.2rem;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    font-weight: 300;
+  }
+  .insight-block strong { color: var(--accent); font-weight: 600; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    max-width: var(--content-max);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    position: fixed;
+    top: var(--header-h);
+    left: 0; right: 0;
+    height: 2px;
+    background: var(--border);
+    z-index: 99;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .sidebar {
+      transform: translateX(-100%);
+      z-index: 90;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.1);
+    }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .menu-toggle { display: block; }
+    .hero, .content { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .top-bar-chips { display: none; }
+    .concept-grid { grid-template-columns: 1fr; }
+    .tradeoff-row { flex-direction: column; }
+    .hero h1 { font-size: 2rem; }
+  }
+
+  @media (max-width: 500px) {
+    .hero-stats { gap: 1rem; }
+    .stat-val { font-size: 1.3rem; }
+    .lecture-header { padding: 1.1rem; gap: 1rem; }
+    .lecture-body { padding: 0 1.1rem 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PROGRESS -->
+<div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+<!-- TOP BAR -->
+<header class="top-bar">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">☰</button>
+  <div class="top-bar-logo"><strong>MIT 6.824</strong> · Distributed Systems · Spring 2020</div>
+  <div class="top-bar-sep"></div>
+  <div class="top-bar-chips">
+    <span class="chip accent">20 Lectures</span>
+    <span class="chip">Prof. Robert Morris</span>
+    <span class="chip">MIT CSAIL</span>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <p class="sidebar-section-label">Infrastructure</p>
+    <a href="#l1"  class="sidebar-item"><span class="sidebar-num">01</span>Introduction &amp; MapReduce</a>
+    <a href="#l2"  class="sidebar-item"><span class="sidebar-num">02</span>RPC and Threads</a>
+    <a href="#l3"  class="sidebar-item"><span class="sidebar-num">03</span>Google File System</a>
+    <a href="#l4"  class="sidebar-item"><span class="sidebar-num">04</span>Primary-Backup Replication</a>
+
+    <p class="sidebar-section-label">Consensus</p>
+    <a href="#l5"  class="sidebar-item"><span class="sidebar-num">05</span>Go, Threads &amp; Raft</a>
+    <a href="#l6"  class="sidebar-item"><span class="sidebar-num">06</span>Raft — Part 1</a>
+    <a href="#l7"  class="sidebar-item"><span class="sidebar-num">07</span>Raft — Part 2</a>
+
+    <p class="sidebar-section-label">Coordination</p>
+    <a href="#l8"  class="sidebar-item"><span class="sidebar-num">08</span>ZooKeeper</a>
+    <a href="#l9"  class="sidebar-item"><span class="sidebar-num">09</span>CRAQ</a>
+
+    <p class="sidebar-section-label">Databases</p>
+    <a href="#l10" class="sidebar-item"><span class="sidebar-num">10</span>Aurora</a>
+    <a href="#l11" class="sidebar-item"><span class="sidebar-num">11</span>Frangipani</a>
+    <a href="#l12" class="sidebar-item"><span class="sidebar-num">12</span>Distributed Transactions</a>
+    <a href="#l13" class="sidebar-item"><span class="sidebar-num">13</span>Spanner</a>
+    <a href="#l14" class="sidebar-item"><span class="sidebar-num">14</span>FaRM &amp; OCC</a>
+
+    <p class="sidebar-section-label">Compute &amp; Caching</p>
+    <a href="#l15" class="sidebar-item"><span class="sidebar-num">15</span>Apache Spark</a>
+    <a href="#l16" class="sidebar-item"><span class="sidebar-num">16</span>Memcached at Facebook</a>
+
+    <p class="sidebar-section-label">Consistency &amp; Security</p>
+    <a href="#l17" class="sidebar-item"><span class="sidebar-num">17</span>COPS — Causal Consistency</a>
+    <a href="#l18" class="sidebar-item"><span class="sidebar-num">18</span>Fork Consistency &amp; SUNDR</a>
+
+    <p class="sidebar-section-label">Decentralized</p>
+    <a href="#l19" class="sidebar-item"><span class="sidebar-num">19</span>Bitcoin</a>
+    <a href="#l20" class="sidebar-item"><span class="sidebar-num">20</span>Blockchains &amp; Smart Contracts</a>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="hero">
+      <p class="hero-eyebrow">MIT 6.824 · Spring 2020</p>
+      <h1><em>Distributed</em> Systems<br>Lecture Reference</h1>
+      <p class="hero-desc">A comprehensive deep-dive into all 20 lectures — from MapReduce fundamentals to blockchains and smart contracts.</p>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-val">20</span>
+          <span class="stat-label">Lectures</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span class="stat-val">12</span>
+          <span class="stat-label">Landmark Papers</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span class="stat-val">3</span>
+          <span class="stat-label">Core Themes</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+<!-- ══ L1 ══ -->
+<div class="lecture open" id="l1">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">01</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Infrastructure</span>
+      <h2>Introduction &amp; MapReduce</h2>
+      <p class="lecture-paper">Paper: <span>MapReduce: Simplified Data Processing on Large Clusters — Dean &amp; Ghemawat, Google 2004</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">This lecture establishes the three fundamental goals that every distributed system must navigate: <strong>fault tolerance</strong>, <strong>consistency</strong>, and <strong>performance</strong>. These form a tension triangle — improving one often degrades another. MapReduce is presented as the opening case study: Google's framework for running massively parallel computations over terabyte-scale datasets on thousands of commodity machines, without requiring application programmers to think about failure, scheduling, or data distribution.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>The Three Goals</h4><p><strong>Fault Tolerance</strong> — survive machine crashes. <strong>Consistency</strong> — all nodes see the same data. <strong>Performance</strong> — achieve better throughput/latency via parallelism. You can rarely have all three fully simultaneously.</p></div>
+      <div class="concept-card"><h4>Map Phase</h4><p>The input data is split into M chunks. Each Map worker processes one chunk and emits intermediate key-value pairs. Map functions are pure and stateless — they can be run on any machine and retried on failure with no side effects.</p></div>
+      <div class="concept-card"><h4>Shuffle &amp; Sort</h4><p>The MapReduce runtime groups all intermediate values by key across all Map workers. This is the most network-intensive phase — values for the same key must be co-located before Reduce can run.</p></div>
+      <div class="concept-card"><h4>Reduce Phase</h4><p>Each Reduce worker receives all values for a set of keys and merges them into a final output. The classic example: word count. Map emits (word, 1) for each word; Reduce sums them per word.</p></div>
+      <div class="concept-card"><h4>Fault Tolerance via Re-execution</h4><p>The master pings workers periodically. If a worker fails, its tasks are reassigned and re-executed. Because Map/Reduce functions are deterministic and side-effect-free, re-execution is always safe.</p></div>
+      <div class="concept-card"><h4>Stragglers &amp; Backup Tasks</h4><p>Slow machines (stragglers) can bottleneck the whole job. The master launches backup tasks for in-progress tasks near the end of a phase. Whichever instance finishes first wins.</p></div>
+    </div>
+
+    <p class="section-label">Design Tradeoffs</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box pro"><h5>Strengths</h5><ul><li>No distributed systems expertise required from app devs</li><li>Automatic fault tolerance via re-execution</li><li>Scales to thousands of machines</li><li>Works well for batch, embarrassingly parallel jobs</li></ul></div>
+      <div class="tradeoff-box con"><h5>Limitations</h5><ul><li>Disk I/O between every Map→Reduce step</li><li>Poor for iterative algorithms (ML, graph traversal)</li><li>Single master is a performance bottleneck</li><li>No support for streaming or interactive queries</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>The key abstraction:</strong> by restricting the programming model (map + reduce only), Google could automatically parallelize and fault-tolerate any job without requiring programmers to understand networking or distributed state. Constraints enable automation.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Master node</li><li>Map worker</li><li>Reduce worker</li><li>Shuffle phase</li><li>Straggler mitigation</li><li>Deterministic execution</li><li>GFS (storage layer)</li></ul>
+  </div>
+</div>
+
+<!-- ══ L2 ══ -->
+<div class="lecture" id="l2">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">02</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Infrastructure</span>
+      <h2>RPC and Threads</h2>
+      <p class="lecture-paper">Paper: <span>Go Tutorial — A Tour of Go (Concurrency chapter)</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Before building distributed systems, you need the primitives. Threads provide concurrency within a single process. RPC provides the illusion of a local function call across a network. This lecture covers the dangers of concurrent programming — data races, deadlocks, and lost wakeups — and the semantics of RPC under failure conditions.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Why Threads?</h4><p>To exploit multi-core CPUs and overlap I/O latency with computation. In distributed systems, a server must handle many clients simultaneously. Without threads, a single slow RPC would block all others.</p></div>
+      <div class="concept-card"><h4>Data Races</h4><p>When two goroutines access a shared variable concurrently and at least one is a write, behavior is undefined. Protected with <code>sync.Mutex</code>. The Go race detector catches these at runtime.</p></div>
+      <div class="concept-card"><h4>Condition Variables</h4><p><code>sync.Cond</code> allows goroutines to sleep waiting for a condition and be woken up when it changes. Avoids busy-waiting and is critical for correct producer-consumer patterns.</p></div>
+      <div class="concept-card"><h4>RPC — The Abstraction</h4><p>Hides network communication behind a function call interface. The client stub marshals arguments into bytes, sends over TCP, and the server stub unmarshals and calls the actual function.</p></div>
+      <div class="concept-card"><h4>At-Least-Once vs At-Most-Once</h4><p><strong>At-least-once:</strong> keep retrying until reply — safe only if idempotent. <strong>At-most-once:</strong> deduplicate on server using a request ID — avoids double-execution of non-idempotent ops.</p></div>
+      <div class="concept-card"><h4>Goroutines vs OS Threads</h4><p>Goroutines are multiplexed onto OS threads by the Go runtime. They start with 2KB stacks (vs ~1MB for OS threads), making it practical to run millions concurrently.</p></div>
+    </div>
+
+    <p class="section-label">RPC Failure Semantics</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box neutral"><h5>What can go wrong</h5><ul><li>Request lost (network drop)</li><li>Reply lost (network drop on return)</li><li>Server crashed mid-execution</li><li>Server slow — looks like a failure</li></ul></div>
+      <div class="tradeoff-box pro"><h5>At-Least-Once handling</h5><ul><li>Client retries after timeout</li><li>Safe for reads (GET)</li><li>Dangerous for mutations (double charge)</li></ul></div>
+      <div class="tradeoff-box con"><h5>At-Most-Once handling</h5><ul><li>Server maintains seen-request table</li><li>Caches last reply per client</li><li>Storage cost, GC complexity</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Goroutine</li><li>Mutex</li><li>Condition Variable</li><li>RPC stub</li><li>At-least-once</li><li>At-most-once</li><li>Exactly-once</li><li>Race detector</li><li>Channels</li></ul>
+  </div>
+</div>
+
+<!-- ══ L3 ══ -->
+<div class="lecture" id="l3">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">03</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Infrastructure / Storage</span>
+      <h2>Google File System (GFS)</h2>
+      <p class="lecture-paper">Paper: <span>The Google File System — Ghemawat, Gobioff &amp; Leung, Google 2003</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">GFS is Google's distributed file system designed for enormous files (multi-GB), append-heavy workloads, and commodity hardware where failures are the norm, not the exception. It deliberately sacrifices POSIX semantics and strong consistency in exchange for throughput and fault tolerance at scale.</p>
+
+    <p class="section-label">Architecture</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Single Master</h4><p>One master holds all file system metadata: namespace, access control, file-to-chunk mappings, and chunk locations. Clients contact the master only for metadata, never for data.</p></div>
+      <div class="concept-card"><h4>Chunk Servers</h4><p>Files are split into 64MB chunks (large to amortize master overhead). Each chunk is replicated across 3 chunk servers. Data flows directly between client and chunk servers.</p></div>
+      <div class="concept-card"><h4>Leases &amp; Mutation Order</h4><p>For writes, the master grants a <em>lease</em> to one chunk server (the primary). The primary serialises all mutations for a chunk and propagates to secondaries.</p></div>
+      <div class="concept-card"><h4>Record Append</h4><p>GFS guarantees that an append is written atomically at least once. The offset may be chosen by GFS and the same data might appear multiple times — applications must tolerate duplicates.</p></div>
+      <div class="concept-card"><h4>Garbage Collection</h4><p>File deletion is lazy. The master renames the file to a hidden name, and later a background scan removes it. Orphaned chunks are deleted during heartbeats.</p></div>
+      <div class="concept-card"><h4>Shadow Masters</h4><p>Read-only replicas of the master that can serve metadata reads with slightly stale data. Provide availability for reads even if the primary master is down.</p></div>
+    </div>
+
+    <p class="section-label">Consistency Model</p>
+    <div class="insight-block"><strong>GFS consistency is relaxed.</strong> After a successful mutation, a region is "defined" (all clients see the same data). After concurrent mutations, a region may be consistent but undefined — all clients see the same bytes, but they're a mix of multiple writes in no guaranteed order. Applications must handle this via checksums and unique identifiers.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Chunk (64MB)</li><li>Chunkserver</li><li>Master metadata</li><li>Lease</li><li>Primary replica</li><li>Record append</li><li>Defined / Consistent region</li><li>Shadow master</li></ul>
+  </div>
+</div>
+
+<!-- ══ L4 ══ -->
+<div class="lecture" id="l4">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">04</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Fault Tolerance</span>
+      <h2>Primary-Backup Replication</h2>
+      <p class="lecture-paper">Paper: <span>The Design of a Practical System for Fault-Tolerant Virtual Machines — Scales et al., VMware 2010</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">VMware FT uses a primary-backup replication model to make any virtual machine fully fault-tolerant — even against hardware failures — transparently to the application. It achieves this via <strong>deterministic replay</strong>: every non-deterministic input (interrupts, I/O completions) is logged on the primary and streamed to the backup, so both machines stay in perfect lockstep.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>State Machine Replication</h4><p>If two identical state machines start in the same state and receive identical inputs in the same order, they will always arrive at the same state. VMware FT enforces this by intercepting all non-determinism at the hypervisor level.</p></div>
+      <div class="concept-card"><h4>Logging Channel</h4><p>The primary sends all non-deterministic events (network packets, timer interrupts, DMA reads) to the backup over a dedicated logging channel. The backup replays these to stay in sync.</p></div>
+      <div class="concept-card"><h4>Output Rule</h4><p>The primary may not send output to the network until the backup has acknowledged receipt of the log entry for the corresponding operation. This prevents externally visible output that the backup cannot reproduce after failover.</p></div>
+      <div class="concept-card"><h4>Failover</h4><p>If the primary crashes, the backup "goes live" — it stops replaying and starts executing independently, taking over the IP and MAC address. No operator intervention needed.</p></div>
+      <div class="concept-card"><h4>Split-Brain Prevention</h4><p>When primary and backup can't communicate, they both try to atomically acquire a lock on a shared storage system. Only one wins, preventing two machines from both acting as primary simultaneously.</p></div>
+      <div class="concept-card"><h4>Application-Transparent</h4><p>The application inside the VM has no knowledge of replication. This works for any workload, including legacy applications — no code changes required.</p></div>
+    </div>
+
+    <p class="section-label">Tradeoffs</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box pro"><h5>Advantages</h5><ul><li>Works for any app, including legacy software</li><li>Zero code changes required</li><li>Complete state replication</li></ul></div>
+      <div class="tradeoff-box con"><h5>Limitations</h5><ul><li>High bandwidth: all I/O must be logged</li><li>Single CPU only (multi-CPU replication is hard)</li><li>Higher latency due to Output Rule</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Deterministic replay</li><li>Logging channel</li><li>Output Rule</li><li>Failover</li><li>Split-brain</li><li>State machine</li><li>Hypervisor</li></ul>
+  </div>
+</div>
+
+<!-- ══ L5 ══ -->
+<div class="lecture" id="l5">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">05</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-consensus">Consensus</span>
+      <h2>Go, Threads, and Raft</h2>
+      <p class="lecture-paper">Paper: <span>In Search of an Understandable Consensus Algorithm — Ongaro &amp; Ousterhout, 2014</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">This lecture bridges practical Go concurrency and the theoretical foundation of Raft. It walks through common pitfalls in concurrent Go code and motivates why we need Raft — specifically, why single-master systems are fragile and why you can't simply have two masters without a protocol to coordinate them.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Correct Lock Usage</h4><p>Any shared state accessed by multiple goroutines must be protected with a mutex. Run tests with <code>go test -race</code>. Lock granularity affects throughput vs. safety.</p></div>
+      <div class="concept-card"><h4>Channels vs Mutexes</h4><p>Channels work best for communication (passing ownership). Mutexes work best for shared state (concurrent reads/writes). Don't use channels as mutexes — it's harder to reason about.</p></div>
+      <div class="concept-card"><h4>Why Not Two Masters?</h4><p>If you split your cluster, you risk <em>split-brain</em>: two leaders both accept writes and diverge. You need a protocol to ensure only one leader can exist at any time — enter Raft.</p></div>
+      <div class="concept-card"><h4>Majority Quorum Intuition</h4><p>Any two majorities in a cluster of N servers must overlap in at least one server. This overlap property ensures knowledge of the committed log cannot be lost across leader elections.</p></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Race condition</li><li>Goroutine leak</li><li>Select statement</li><li>Majority quorum</li><li>Split-brain</li><li>Log divergence</li></ul>
+  </div>
+</div>
+
+<!-- ══ L6 ══ -->
+<div class="lecture" id="l6">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">06</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-consensus">Consensus</span>
+      <h2>Fault Tolerance — Raft (Part 1)</h2>
+      <p class="lecture-paper">Paper: <span>In Search of an Understandable Consensus Algorithm — Ongaro &amp; Ousterhout, 2014</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Raft is a consensus algorithm designed to be more understandable than Paxos, while providing equivalent guarantees. It decomposes consensus into three relatively independent sub-problems: leader election, log replication, and safety. This lecture covers the first two in depth.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Leader Election</h4><p>Servers start as followers. If a follower hears no heartbeat for a random election timeout (150–300ms), it becomes a candidate and requests votes. A server grants a vote if the candidate's log is at least as up-to-date and it hasn't voted this term.</p></div>
+      <div class="concept-card"><h4>Terms</h4><p>Time is divided into terms — monotonically increasing integers. They act as logical clocks: a server rejects messages from an older term and steps down if it sees a higher term.</p></div>
+      <div class="concept-card"><h4>Log Replication</h4><p>The leader receives client commands, appends them to its log, then sends <code>AppendEntries</code> RPCs to all followers in parallel. Once a majority acknowledges the entry, the leader marks it <em>committed</em>.</p></div>
+      <div class="concept-card"><h4>Commit Safety</h4><p>A log entry is committed only once it is safely replicated on a majority. The leader then sends the commit index in the next heartbeat, allowing followers to apply the entry to their state machines.</p></div>
+      <div class="concept-card"><h4>Log Consistency Check</h4><p>Each <code>AppendEntries</code> includes the index and term of the preceding entry. A follower rejects the RPC if its log doesn't match — the leader backs up and retries from an earlier point.</p></div>
+      <div class="concept-card"><h4>Randomized Timeouts</h4><p>Using random election timeouts ensures that in most cases only one server times out at a time, becoming the sole candidate and winning quickly without a split vote.</p></div>
+    </div>
+
+    <p class="section-label">Safety Properties</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box pro"><h5>Raft Guarantees</h5><ul><li>Election Safety: at most one leader per term</li><li>Leader Append-Only: leader never overwrites its log</li><li>Log Matching: if two logs agree at one index, they agree on all prior entries</li><li>Leader Completeness: committed entries never lost across elections</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Leader / Follower / Candidate</li><li>Term</li><li>Election timeout</li><li>AppendEntries RPC</li><li>RequestVote RPC</li><li>Commit index</li><li>State machine</li></ul>
+  </div>
+</div>
+
+<!-- ══ L7 ══ -->
+<div class="lecture" id="l7">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">07</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-consensus">Consensus</span>
+      <h2>Fault Tolerance — Raft (Part 2)</h2>
+      <p class="lecture-paper">Paper: <span>In Search of an Understandable Consensus Algorithm — Ongaro &amp; Ousterhout, 2014</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Part 2 explores the harder edge cases in Raft: what happens when a network partition heals and an old leader reconnects? How does Raft handle log divergence across elections? And critically, how does Raft persist state so that a crashed server can safely rejoin the cluster?</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Log Divergence on Elections</h4><p>A new leader may have a log that conflicts with some followers. It forces followers to overwrite conflicting entries by backing up <code>nextIndex</code> until agreement is found, then re-sending correct entries.</p></div>
+      <div class="concept-card"><h4>The "Figure 8" Scenario</h4><p>An entry from term T replicated on a majority is NOT yet safe — a new leader could overwrite it. Raft adds: a leader only commits entries from its current term; older entries are committed indirectly.</p></div>
+      <div class="concept-card"><h4>Persistence</h4><p>Raft requires three fields in stable storage before responding to RPCs: <code>currentTerm</code>, <code>votedFor</code>, and <code>log[]</code>. This ensures a crashed server cannot accidentally vote twice in the same term.</p></div>
+      <div class="concept-card"><h4>Log Snapshots</h4><p>Logs grow without bound. Periodically the state machine saves a snapshot and the log is truncated. New or lagging servers are bootstrapped with <code>InstallSnapshot</code> RPC.</p></div>
+      <div class="concept-card"><h4>Linearizability</h4><p>Raft + a key-value state machine provides linearizable reads and writes — as if the entire cluster were a single server with atomic operations. Read requests still go through the leader to avoid stale reads.</p></div>
+      <div class="concept-card"><h4>Configuration Changes</h4><p>Adding/removing servers is dangerous — naively switching from 3 to 5 servers can briefly allow two majorities. Raft uses a joint consensus or single-server-change approach to avoid this.</p></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Log conflict</li><li>nextIndex backtracking</li><li>Figure 8 problem</li><li>currentTerm persistence</li><li>Snapshot / InstallSnapshot</li><li>Linearizability</li><li>Joint consensus</li></ul>
+  </div>
+</div>
+
+<!-- ══ L8 ══ -->
+<div class="lecture" id="l8">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">08</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-coord">Coordination</span>
+      <h2>ZooKeeper</h2>
+      <p class="lecture-paper">Paper: <span>ZooKeeper: Wait-free coordination for Internet-scale systems — Hunt et al., Yahoo 2010</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">ZooKeeper is a general-purpose distributed coordination service. Rather than building coordination into every distributed application, ZooKeeper provides a shared, highly available API for locks, leader election, configuration management, and group membership. Key insight: reads don't need to go through the leader — followers can serve reads for much better throughput.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>ZNodes</h4><p>ZooKeeper's namespace is a hierarchical tree of znodes (like a file system). Znodes can be persistent (survive session) or ephemeral (deleted when the creating client disconnects). Ephemeral znodes are the foundation of leader election.</p></div>
+      <div class="concept-card"><h4>Watches</h4><p>Clients can set a watch on a znode. When the znode changes, ZooKeeper sends a one-time notification to the watching client. Watches enable event-driven coordination without polling.</p></div>
+      <div class="concept-card"><h4>Wait-Free Reads</h4><p>Reads are served locally on any replica without acquiring locks. This is the performance win — write throughput is limited by consensus, but read throughput scales with replicas. Tradeoff: reads may be slightly stale.</p></div>
+      <div class="concept-card"><h4>FIFO Client Order</h4><p>Writes from a single client are applied in submission order. A client can also do a <code>sync()</code> before a read to ensure it sees all prior writes.</p></div>
+      <div class="concept-card"><h4>Leader Election via ZK</h4><p>Each candidate creates an ephemeral sequential znode. The one with the lowest sequence number is the leader. Others watch the znode with the next-lower number — avoiding herd effect.</p></div>
+      <div class="concept-card"><h4>Distributed Locks</h4><p>Create an ephemeral sequential znode. If yours has the lowest number, you hold the lock. Otherwise, watch the next-lower. On disconnect, your ephemeral znode is auto-deleted, releasing the lock.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>ZooKeeper provides linearizable writes and FIFO client reads</strong> — not full linearizability for reads. A read from a follower may return a stale value. This is a deliberate tradeoff for performance. If you need a fresh read, call <code>sync()</code> before the read to force the follower to catch up.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>ZNode</li><li>Ephemeral node</li><li>Sequential node</li><li>Watch</li><li>sync()</li><li>Herd effect</li><li>Leader election recipe</li><li>Zab protocol</li></ul>
+  </div>
+</div>
+
+<!-- ══ L9 ══ -->
+<div class="lecture" id="l9">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">09</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Replication</span>
+      <h2>CRAQ — Chain Replication</h2>
+      <p class="lecture-paper">Paper: <span>Object Storage on CRAQ — Terrace &amp; Freedman, 2009</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Chain Replication is an alternative to primary-backup or Raft for storage systems where reads dominate and you want to serve them at full throughput without sacrificing strong consistency. CRAQ extends Chain Replication so all nodes in the chain can serve reads, not just the tail.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Chain Structure</h4><p>Servers are arranged in a linear chain. Writes go to the <em>head</em>, propagate through the chain, and are committed at the <em>tail</em>. The tail sends acknowledgement to the client. This separates write and read paths cleanly.</p></div>
+      <div class="concept-card"><h4>Read Path (Basic CR)</h4><p>In basic Chain Replication, all reads go to the tail. The tail has always seen every committed write, so reads are always consistent. But this limits read throughput to one node.</p></div>
+      <div class="concept-card"><h4>CRAQ Enhancement</h4><p>CRAQ allows any node to serve reads. Each object has a version number. If a node's version is "clean" (tail has acked), it answers directly. If "dirty" (in-flight write pending), it asks the tail for the committed version.</p></div>
+      <div class="concept-card"><h4>Strong Consistency</h4><p>CRAQ maintains linearizability even with reads distributed across all nodes. The tail query for dirty objects ensures no node returns an uncommitted value. Write latency is proportional to chain length; read latency is O(1) in the clean case.</p></div>
+      <div class="concept-card"><h4>Failure Handling</h4><p>A chain manager (like ZooKeeper) monitors node health and reconfigures the chain on failure. A failed middle node is bypassed; head/tail failures require the adjacent node to take over the role.</p></div>
+    </div>
+
+    <p class="section-label">CR vs Raft</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box pro"><h5>CRAQ Advantages</h5><ul><li>Higher read throughput — all nodes serve reads</li><li>Simpler than Raft for storage systems</li><li>Write throughput not limited by leader</li></ul></div>
+      <div class="tradeoff-box con"><h5>CRAQ Limitations</h5><ul><li>Write latency = O(chain length) — Raft is O(1)</li><li>Single chain is not partition-tolerant</li><li>Needs an external manager (ZooKeeper) for failure detection</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Head / Tail</li><li>Chain propagation</li><li>Clean / Dirty version</li><li>Tail query</li><li>Chain manager</li><li>Read throughput scaling</li></ul>
+  </div>
+</div>
+
+<!-- ══ L10 ══ -->
+<div class="lecture" id="l10">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">10</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-database">Cloud Database</span>
+      <h2>Cloud Data — Amazon Aurora</h2>
+      <p class="lecture-paper">Paper: <span>Amazon Aurora: Design Considerations for High Throughput Cloud-Native Relational Databases — Verbitski et al., Amazon 2017</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Aurora reimagines the relational database for the cloud by separating compute (MySQL-compatible query engine) from storage. Key insight: in cloud environments, the network is fast but I/O is expensive. Aurora ships only redo log records to storage — never full pages — dramatically reducing I/O while achieving fault tolerance through quorum-based storage across 6 replicas in 3 Availability Zones.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>The Log IS the Database</h4><p>Traditional databases write data pages AND log records. Aurora writes only log records to storage. Pages are reconstructed on demand by storage nodes applying log records. This removes the "double write" bottleneck.</p></div>
+      <div class="concept-card"><h4>6-Way Replication (2 of 3 AZ)</h4><p>Aurora replicates across 6 storage nodes: 2 in each of 3 AZs. Write quorum of 4/6 and read quorum of 3/6. This guarantees surviving the loss of 1 full AZ plus 1 additional node.</p></div>
+      <div class="concept-card"><h4>Protection Group</h4><p>The storage volume is divided into 10GB segments. Each segment is a Protection Group replicated across 6 nodes. If a node fails, only the PGs that included that node need repair — isolating recovery scope.</p></div>
+      <div class="concept-card"><h4>VCL (Volume Complete LSN)</h4><p>Aurora tracks the highest LSN for which all prior log records have been durably written on a quorum. Storage nodes gossip to determine this. The compute node only acknowledges to the client once the write is at VCL.</p></div>
+      <div class="concept-card"><h4>Read Replicas</h4><p>Aurora allows up to 15 low-latency read replicas that share the same storage volume as the primary. They receive log record streams and apply them to their buffer cache — no storage replication overhead.</p></div>
+      <div class="concept-card"><h4>Fast Crash Recovery</h4><p>Redo log application is offloaded to storage nodes which do it continuously in the background. Aurora crash recovery is near-instant — there is no log replay needed on restart.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>Aurora's core innovation is disaggregation:</strong> by pushing all durability logic into a purpose-built distributed storage system and making the database engine storage-aware, it eliminates the traditional database's biggest I/O bottlenecks while providing cloud-grade availability without requiring the app to change SQL.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>LSN</li><li>VCL</li><li>Redo log</li><li>Write quorum (4/6)</li><li>Read quorum (3/6)</li><li>Protection Group</li><li>Storage gossip</li><li>Buffer cache</li></ul>
+  </div>
+</div>
+
+<!-- ══ L11 ══ -->
+<div class="lecture" id="l11">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">11</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-infra">Distributed Storage</span>
+      <h2>Frangipani</h2>
+      <p class="lecture-paper">Paper: <span>Frangipani: A Scalable Distributed File System — Thekkath et al., DEC 1997</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Frangipani is an early distributed file system that achieves cache coherence and distributed transactions on top of a shared, Paxos-replicated storage system called Petal. Each workstation runs a Frangipani module that caches data locally, with a lock server ensuring coherent access across machines.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Architecture Layers</h4><p>Bottom: Petal (replicated virtual disk). Middle: Lock Server (distributed lock manager). Top: Frangipani (per-workstation file system module). Each instance caches blocks locally and holds locks for the blocks it has cached.</p></div>
+      <div class="concept-card"><h4>Cache Coherence via Locks</h4><p>To read/write a block, Frangipani acquires a read or write lock from the lock server. If another machine holds a conflicting lock, the lock server sends a revocation message. The holder writes back dirty data to Petal before releasing.</p></div>
+      <div class="concept-card"><h4>Write-Ahead Logging</h4><p>Each workstation maintains its own write-ahead log in Petal. Before modifying any metadata, Frangipani writes a log record describing the intended change. This enables crash recovery without coordinating with other workstations.</p></div>
+      <div class="concept-card"><h4>Distributed Crash Recovery</h4><p>If a workstation crashes while holding locks, those locks are eventually revoked. A recovery daemon replays that workstation's log to bring Petal back to a consistent state. Other workstations continue running throughout recovery.</p></div>
+    </div>
+
+    <p class="section-label">Key Takeaway</p>
+    <div class="insight-block"><strong>Frangipani's design philosophy:</strong> push complexity down into the infrastructure (distributed lock server + replicated storage) so that each workstation can operate nearly independently, with simple per-node logging for recovery. Layering and clean interfaces between system components dramatically simplifies each layer's implementation.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Petal storage</li><li>Lock server</li><li>Lock revocation</li><li>Cache coherence</li><li>Per-workstation WAL</li><li>Recovery daemon</li></ul>
+  </div>
+</div>
+
+<!-- ══ L12 ══ -->
+<div class="lecture" id="l12">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">12</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-database">Transactions</span>
+      <h2>Distributed Transactions</h2>
+      <p class="lecture-paper">Paper: <span>Concurrency Control and Recovery in Database Systems — Bernstein et al.</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Distributed databases partition data across many servers. A single client transaction may read and write records spread across multiple partitions. Distributed transactions must guarantee ACID properties across partitions — that either all writes commit, or none do. This requires Two-Phase Locking for isolation and Two-Phase Commit for atomicity.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Two-Phase Locking (2PL)</h4><p><strong>Growing phase:</strong> acquire all needed locks; never release. <strong>Shrinking phase:</strong> release all locks; never acquire new ones. This guarantees serializability — concurrent transactions produce results equivalent to some serial order.</p></div>
+      <div class="concept-card"><h4>Two-Phase Commit (2PC)</h4><p>The coordinator asks all participants: "Are you ready to commit?" (Phase 1 — Prepare). Each participant writes a prepare record to its log and replies Yes/No. If all say Yes, coordinator writes Commit and broadcasts; otherwise broadcasts Abort.</p></div>
+      <div class="concept-card"><h4>Participant Durability</h4><p>Once a participant votes Yes in Phase 1, it is permanently committed to committing if told to. It must store its prepared state durably. If it crashes after voting Yes, it must wait for the coordinator to re-send the decision.</p></div>
+      <div class="concept-card"><h4>The Blocking Problem</h4><p>If the coordinator crashes after participants vote Yes but before sending Phase 2, participants are stuck — they can neither commit nor abort unilaterally. They hold their locks, blocking other transactions.</p></div>
+      <div class="concept-card"><h4>Deadlock Detection</h4><p>2PL can cause deadlocks. Distributed deadlocks span servers. Solutions: timeout-based abort, or a distributed deadlock detector that builds a wait-for graph and aborts a cycle-breaking transaction.</p></div>
+      <div class="concept-card"><h4>2PC + Raft</h4><p>In practice, each participant shard is a Raft group, not a single server. If the coordinator crashes, the new coordinator (after Raft leader election) can recover transaction state from its replicated log and re-send.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>2PC trades availability for atomicity.</strong> During coordinator failure, participants block with locks held — a liveness failure. Alternatives like Paxos Commit eliminate blocking but require more messages. Spanner (Lecture 13) uses 2PC with Paxos groups per shard to handle this.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Two-Phase Locking</li><li>Two-Phase Commit</li><li>Coordinator</li><li>Participant</li><li>Prepare record</li><li>Blocking problem</li><li>Deadlock</li><li>Serializability</li></ul>
+  </div>
+</div>
+
+<!-- ══ L13 ══ -->
+<div class="lecture" id="l13">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">13</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-database">Global Database</span>
+      <h2>Spanner</h2>
+      <p class="lecture-paper">Paper: <span>Spanner: Google's Globally-Distributed Database — Corbett et al., Google 2012</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Google Spanner is arguably the most sophisticated production distributed database ever described in a research paper. It provides externally consistent distributed transactions across data replicated across globe-spanning datacenters. Its killer feature is TrueTime — an API that exposes clock uncertainty — used to implement strict serializability without coordination overhead for read-only transactions.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Hierarchical Sharding</h4><p>Data is organized into tablets grouped into directories. Each directory is a unit of placement. Groups of tablets form a Paxos group — each shard is independently replicated via Paxos across ~5 datacenters.</p></div>
+      <div class="concept-card"><h4>TrueTime API</h4><p><code>TT.now()</code> returns an interval <code>[earliest, latest]</code> rather than a point. Google's infrastructure uses GPS receivers and atomic clocks to bound clock skew to ~7ms. This bounded uncertainty is the key to Spanner's consistency model.</p></div>
+      <div class="concept-card"><h4>Commit Wait</h4><p>For read-write transactions, the coordinator assigns a commit timestamp <code>s = TT.now().latest</code>. It then waits until <code>TT.now().earliest &gt; s</code> before releasing locks. This ensures s is in the past for all observers.</p></div>
+      <div class="concept-card"><h4>External Consistency</h4><p>If transaction T1 commits before T2 starts (real-world time), then T1's commit timestamp is less than T2's. Any read will see T1's writes before T2's — matching real-world causality. Strictly stronger than serializability.</p></div>
+      <div class="concept-card"><h4>Snapshot Reads</h4><p>Read-only transactions at timestamp t need no locks. Any replica whose state is at least as current as t can serve the read — potentially a local, non-leader replica in the same datacenter as the client.</p></div>
+      <div class="concept-card"><h4>2PC across Paxos Groups</h4><p>Read-write transactions spanning multiple Paxos groups use 2PC. Because each shard is Paxos-replicated, coordinator or participant crashes don't block indefinitely — the Paxos group elects a new leader and resumes.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>TrueTime is the magic:</strong> by knowing the maximum possible clock error, Spanner can use physical time as a logical timestamp for global ordering. Most systems use Lamport clocks because physical time is unreliable. Spanner makes physical time reliable through hardware investment, then exploits it for performance (lock-free reads).</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>TrueTime</li><li>Commit wait</li><li>External consistency</li><li>Paxos group</li><li>Snapshot read</li><li>Directory</li><li>Safe time</li><li>GPS + Atomic clocks</li></ul>
+  </div>
+</div>
+
+<!-- ══ L14 ══ -->
+<div class="lecture" id="l14">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">14</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-database">Transactions</span>
+      <h2>Optimistic Concurrency Control — FaRM</h2>
+      <p class="lecture-paper">Paper: <span>No Compromises: Distributed Transactions with Consistency, Availability, and Performance — Dragojević et al., Microsoft Research 2015</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">FaRM exploits two hardware trends — RDMA and non-volatile DRAM — to achieve distributed transaction throughput orders of magnitude beyond Spanner. Its approach: optimistic concurrency control (no read locks), RDMA for one-sided reads that bypass the CPU, and a commit protocol redesigned around these new hardware capabilities.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>RDMA (Remote Direct Memory Access)</h4><p>A NIC can read/write another machine's memory directly, bypassing the remote CPU entirely. This allows reads with microsecond latency — roughly 100x faster than RPC. FaRM uses one-sided RDMA reads for all transaction reads.</p></div>
+      <div class="concept-card"><h4>Optimistic Concurrency Control (OCC)</h4><p>Reads are done without acquiring any locks. At commit time, the transaction re-validates that nothing it read has changed (version check). If validation passes, it commits; otherwise it aborts and retries. OCC works well when conflicts are rare.</p></div>
+      <div class="concept-card"><h4>Execution Phase</h4><p>The application reads objects via RDMA (reads version numbers and data). Writes are buffered locally. No remote CPU involvement during this phase — read throughput limited only by NIC speed.</p></div>
+      <div class="concept-card"><h4>Commit Phase (4 Rounds)</h4><p><strong>Lock:</strong> CAS via RDMA to lock all write targets. <strong>Validate:</strong> read version numbers of all read objects to confirm they haven't changed. <strong>Commit backup:</strong> write to backup replicas. <strong>Commit primary:</strong> unlock and make visible.</p></div>
+      <div class="concept-card"><h4>Non-Volatile DRAM</h4><p>FaRM assumes DRAM backed by batteries. On power failure, contents are flushed to SSD. FaRM can treat DRAM as durable storage, eliminating the need to write to disk — dramatically reducing commit latency.</p></div>
+      <div class="concept-card"><h4>Throughput vs Spanner</h4><p>FaRM achieves ~140M transactions/second on 90 machines. Spanner achieves thousands per second. The difference: RDMA eliminates network stack overhead, OCC eliminates read lock overhead, NV-DRAM eliminates disk I/O.</p></div>
+    </div>
+
+    <p class="section-label">Key Tradeoff</p>
+    <div class="insight-block"><strong>FaRM is specialized hardware infrastructure, not commodity cloud.</strong> RDMA requires special NICs, all machines must be in the same datacenter, and NV-DRAM is expensive. It's a perfect fit for financial trading systems or in-memory databases with extreme throughput requirements, but not for geo-distributed workloads like Spanner.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>RDMA</li><li>One-sided read</li><li>OCC</li><li>CAS (Compare-And-Swap)</li><li>Version number</li><li>NV-DRAM</li><li>Lock-validate-commit</li></ul>
+  </div>
+</div>
+
+<!-- ══ L15 ══ -->
+<div class="lecture" id="l15">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">15</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-compute">Big Data</span>
+      <h2>Big Data — Apache Spark</h2>
+      <p class="lecture-paper">Paper: <span>Resilient Distributed Datasets — Zaharia et al., Berkeley 2012</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Apache Spark was invented at UC Berkeley to fix MapReduce's critical weakness: disk I/O between every stage. Spark introduces Resilient Distributed Datasets (RDDs) — an in-memory, fault-tolerant, distributed collection. Core insight: instead of materializing intermediate results to disk, track the <strong>lineage</strong> of transformations. If an RDD partition is lost, recompute it from its lineage graph.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>RDD (Resilient Distributed Dataset)</h4><p>An immutable, partitioned collection of records across a cluster. Operations on RDDs are lazy — nothing executes until an action (collect, count, save) is triggered.</p></div>
+      <div class="concept-card"><h4>Transformations vs Actions</h4><p><strong>Transformations</strong> (map, filter, groupBy, join): return a new RDD, evaluated lazily. <strong>Actions</strong> (reduce, collect, count): trigger actual computation. Lazy evaluation enables Spark to optimize the execution plan before running.</p></div>
+      <div class="concept-card"><h4>Lineage-Based Fault Tolerance</h4><p>Each RDD remembers how it was derived (its parent RDD + transformation). If a partition is lost, Spark re-executes just the transformations for that partition from its source. Lineage IS the recovery plan.</p></div>
+      <div class="concept-card"><h4>Wide vs Narrow Dependencies</h4><p><strong>Narrow:</strong> each parent partition maps to at most one child (map, filter) — no shuffle needed. <strong>Wide:</strong> multiple parent partitions contribute to each child (groupByKey, join) — requires shuffle across the network.</p></div>
+      <div class="concept-card"><h4>Caching / Persistence</h4><p>Call <code>rdd.cache()</code> to persist an RDD in memory across actions. Vital for iterative algorithms (ML, graph) that reuse the same data. Without caching, each action re-reads from disk.</p></div>
+      <div class="concept-card"><h4>DAG Scheduler</h4><p>Spark builds a Directed Acyclic Graph of stages from the RDD lineage. Narrow dependencies are pipelined in the same stage; wide dependencies create stage boundaries with shuffle files.</p></div>
+    </div>
+
+    <p class="section-label">Spark vs MapReduce</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box pro"><h5>Spark Advantages</h5><ul><li>In-memory computation — 10–100x faster for iterative</li><li>Supports SQL, streaming, ML, graph in one framework</li><li>Interactive queries via spark-shell</li><li>Rich transformation API vs just map + reduce</li></ul></div>
+      <div class="tradeoff-box con"><h5>Spark Limitations</h5><ul><li>Memory pressure — OOM on very large shuffles</li><li>Lineage recomputation can be expensive for long chains</li><li>Complex tuning (partitioning, caching, serialization)</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>RDD</li><li>Lineage</li><li>Narrow / Wide dependency</li><li>DAG</li><li>Stage</li><li>Shuffle</li><li>Caching</li><li>SparkContext</li></ul>
+  </div>
+</div>
+
+<!-- ══ L16 ══ -->
+<div class="lecture" id="l16">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">16</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-database">Caching at Scale</span>
+      <h2>Cache Consistency — Memcached at Facebook</h2>
+      <p class="lecture-paper">Paper: <span>Scaling Memcache at Facebook — Nishtala et al., Facebook 2013</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Facebook's usage of Memcached is one of the most instructive case studies in how real-world systems trade cache consistency for performance. The paper describes the evolution of Facebook's architecture as it scaled to billions of users and examines the subtle consistency bugs that arise when caches are used in front of a primary database across geo-distributed regions.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Look-Aside Cache</h4><p>Application checks Memcached first (GET). On miss, reads from MySQL and writes result to Memcached (SET). On write, application updates MySQL and <em>deletes</em> (not updates) the Memcached entry. Next read will miss and repopulate from DB.</p></div>
+      <div class="concept-card"><h4>Why Delete, Not Update?</h4><p>Updating the cache on write risks a race: two concurrent updates could leave the cache with stale data if one arrives out of order. Deleting is idempotent and safe — the worst outcome is a cache miss, not a stale value served indefinitely.</p></div>
+      <div class="concept-card"><h4>Thundering Herd</h4><p>When a popular cache key is deleted, many concurrent requests all miss and hit the database simultaneously. Facebook uses a <em>lease</em> mechanism: only one client gets a token to fetch and repopulate; others wait or are served a stale value.</p></div>
+      <div class="concept-card"><h4>Regional Pools</h4><p>Facebook uses one primary region (writes go here) and multiple replica regions (reads). The consistency challenge: after a write, the replica region's Memcached might serve stale data until MySQL replication catches up.</p></div>
+      <div class="concept-card"><h4>Remote Markers</h4><p>After a write, Facebook sets a remote marker in the replica region's Memcached. Readers that see the marker route their read to the primary region, avoiding staleness until replication completes.</p></div>
+      <div class="concept-card"><h4>Gutter Servers</h4><p>If a Memcached server fails, requests route to a small pool of "gutter" servers instead of flooding the database. Gutter servers have a short TTL. This prevents cascading database overload.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>Facebook chose availability and performance over strong consistency.</strong> Users can see briefly stale data after a write, but the system can serve billions of reads per second. The engineering lesson: understand your consistency requirements precisely, and design the minimum consistency mechanisms needed — not the maximum.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Look-aside cache</li><li>Lease</li><li>Thundering herd</li><li>Remote marker</li><li>Gutter server</li><li>Regional replication</li><li>MySQL replication lag</li></ul>
+  </div>
+</div>
+
+<!-- ══ L17 ══ -->
+<div class="lecture" id="l17">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">17</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-coord">Consistency Models</span>
+      <h2>COPS — Causal Consistency</h2>
+      <p class="lecture-paper">Paper: <span>Don't Settle for Eventual: Scalable Causal Consistency for Wide-Area Storage with COPS — Lloyd et al., 2011</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">COPS occupies the middle ground between eventual consistency (high availability, no guarantees) and strong consistency (linearizability, high latency). Causal consistency guarantees that operations that are causally related are seen in causal order by all clients — if you wrote A and then wrote B, no one will ever see B without having seen A first. COPS achieves this without cross-datacenter coordination on reads.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Causal Consistency Defined</h4><p>If operation A <em>happened before</em> B (A caused B), then every client must see A before B. Three sources of causality: (1) same-thread ordering, (2) read-then-write, (3) transitivity. Concurrent operations have no required ordering.</p></div>
+      <div class="concept-card"><h4>COPS Architecture</h4><p>Multiple datacenters, each with a full copy of the data. Clients always read and write to their local datacenter — zero cross-datacenter latency. Writes are propagated asynchronously but with causal ordering enforced.</p></div>
+      <div class="concept-card"><h4>Dependency Tracking</h4><p>Every write carries a dependency list: the set of prior operations it causally depends on. The receiving datacenter checks that all dependencies have been applied before making the write visible.</p></div>
+      <div class="concept-card"><h4>Causal+ (COPS-GT)</h4><p>COPS-GT extends basic causal consistency to support get transactions — reading multiple keys with a single consistent snapshot. It reads all keys, then checks if any values were updated by causally later writes and re-reads those.</p></div>
+    </div>
+
+    <p class="section-label">Consistency Spectrum</p>
+    <div class="tradeoff-row">
+      <div class="tradeoff-box con"><h5>Eventual Consistency</h5><ul><li>Fastest reads/writes</li><li>No ordering guarantees</li><li>Can see updates out of causal order</li></ul></div>
+      <div class="tradeoff-box neutral"><h5>Causal Consistency (COPS)</h5><ul><li>Local datacenter reads (fast)</li><li>Causally related writes ordered</li><li>No cross-region coordination for reads</li></ul></div>
+      <div class="tradeoff-box pro"><h5>Strong Consistency (Spanner)</h5><ul><li>Linearizable — global order</li><li>Cross-datacenter latency on writes</li><li>High consistency, higher cost</li></ul></div>
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Causal consistency</li><li>Happened-before relation</li><li>Dependency list</li><li>Get transaction</li><li>COPS-GT</li><li>Eventual consistency</li></ul>
+  </div>
+</div>
+
+<!-- ══ L18 ══ -->
+<div class="lecture" id="l18">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">18</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-security">Security</span>
+      <h2>Fork Consistency &amp; SUNDR</h2>
+      <p class="lecture-paper">Paper: <span>Secure Untrusted Data Repository (SUNDR) — Li et al., 2004</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">All the systems studied so far assume Byzantine-free environments — servers may crash but they don't lie. SUNDR asks: what if the server is <em>malicious</em>? Can a distributed file system detect if an untrusted server tampers with data or hides updates from specific users? SUNDR introduces fork consistency — if the server cheats, affected users will eventually detect the inconsistency.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>The Threat Model</h4><p>The server is Byzantine — it may return stale data, forge responses, or show different views to different clients. Clients hold their own private keys and sign their operations. The server cannot forge a signature but can omit, reorder, or replay operations.</p></div>
+      <div class="concept-card"><h4>Version Vectors</h4><p>Each client maintains a version vector tracking the last known operation from every other user. When performing an operation, the client includes its current version vector and signs it.</p></div>
+      <div class="concept-card"><h4>Fork Consistency</h4><p>If a malicious server shows inconsistent views to two users — A sees operations from B that C doesn't — this is a fork. Once forked, A and C's views can never be reconciled. Fork consistency guarantees: the server must fork users before cheating; it cannot create inconsistency and then quietly fix it.</p></div>
+      <div class="concept-card"><h4>Detection via Communication</h4><p>Fork consistency can only be detected when two users in a fork communicate out-of-band. If A and C compare their version vectors directly (not through the server), they discover the divergence.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>Fork consistency is the best achievable guarantee against a Byzantine storage server.</strong> You cannot prevent a malicious server from lying — you can only ensure that if it lies, it can be caught. SUNDR motivates transparency logs (like Certificate Transparency) where all operations are publicly auditable.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Byzantine failure</li><li>Fork</li><li>Fork consistency</li><li>Version vector</li><li>Digital signature</li><li>Out-of-band detection</li></ul>
+  </div>
+</div>
+
+<!-- ══ L19 ══ -->
+<div class="lecture" id="l19">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">19</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-decentral">Decentralized</span>
+      <h2>Peer-to-peer — Bitcoin</h2>
+      <p class="lecture-paper">Paper: <span>Bitcoin: A Peer-to-Peer Electronic Cash System — Satoshi Nakamoto, 2008</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Bitcoin solves the double-spending problem for digital currency without a trusted central bank — using a decentralized network of mutually distrustful peers. Consensus in an open, anonymous network requires a different mechanism than Raft or Paxos. Bitcoin uses Proof of Work to make consensus expensive to forge and cryptographic hashing to make the ledger tamper-evident.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Blockchain</h4><p>A linked list of blocks, where each block includes a cryptographic hash of the previous block. Modifying any past block invalidates all subsequent blocks' hashes. The chain with the most cumulative Proof of Work is the canonical ledger.</p></div>
+      <div class="concept-card"><h4>Proof of Work (PoW)</h4><p>To add a block, a miner must find a nonce such that SHA256(block + nonce) has N leading zeros. Adjusting N regulates the average 10-minute block time. This computational cost makes forging history expensive.</p></div>
+      <div class="concept-card"><h4>UTXO Model</h4><p>Bitcoin tracks Unspent Transaction Outputs, not account balances. A transaction consumes UTXOs as inputs and creates new UTXOs as outputs. Each UTXO is locked to a public key — to spend it, you provide a signature proving ownership.</p></div>
+      <div class="concept-card"><h4>Double-Spend Prevention</h4><p>A transaction is only accepted if it spends UTXOs that haven't been spent in any prior confirmed block. Once confirmed in enough blocks (6 is convention), reversal is computationally infeasible.</p></div>
+      <div class="concept-card"><h4>Nakamoto Consensus</h4><p>No leader election. All miners compete simultaneously. The longest chain (most PoW) wins. Forks resolve naturally. This requires 51% of hash power to be honest — the 51% attack assumption.</p></div>
+      <div class="concept-card"><h4>Incentives</h4><p>Miners are rewarded with (a) newly created Bitcoin (block reward, halves every 4 years) and (b) transaction fees. Rational miners are incentivized to follow the protocol — cheating requires 51% of compute.</p></div>
+    </div>
+
+    <p class="section-label">Key Insight</p>
+    <div class="insight-block"><strong>The fundamental difference from Raft:</strong> Raft assumes a fixed, known set of servers. Bitcoin assumes an open, anonymous network where Sybil attacks are possible. PoW makes Sybil attacks expensive (each identity needs compute power), replacing identity-based voting with compute-based voting.</div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>Blockchain</li><li>Proof of Work</li><li>Nonce</li><li>UTXO</li><li>Mining</li><li>51% attack</li><li>Nakamoto consensus</li><li>Block reward</li><li>Sybil attack</li></ul>
+  </div>
+</div>
+
+<!-- ══ L20 ══ -->
+<div class="lecture" id="l20">
+  <div class="lecture-header" onclick="toggle(this)">
+    <div class="lecture-num">20</div>
+    <div class="lecture-title-block">
+      <span class="lecture-category cat-decentral">Decentralized</span>
+      <h2>Blockchains &amp; Smart Contracts</h2>
+      <p class="lecture-paper">Paper: <span>Ethereum: A Next-Generation Smart Contract and Decentralized Application Platform — Vitalik Buterin, 2014</span></p>
+    </div>
+    <div class="lecture-toggle">+</div>
+  </div>
+  <div class="lecture-body">
+    <p class="section-label">Overview</p>
+    <p class="overview-text">Ethereum extends Bitcoin's blockchain from a currency ledger to a general-purpose, Turing-complete distributed computing platform. Smart contracts are programs stored on the blockchain that execute deterministically across all nodes. This lecture concludes the course by showing how core distributed systems concepts — consensus, fault tolerance, consistency — appear in an entirely new context.</p>
+
+    <p class="section-label">Core Concepts</p>
+    <div class="concept-grid">
+      <div class="concept-card"><h4>Smart Contracts</h4><p>Code deployed to the Ethereum blockchain at a specific address. Written in Solidity. Once deployed, code is immutable and executes deterministically on the EVM across all full nodes. No central server runs the contract.</p></div>
+      <div class="concept-card"><h4>Ethereum Virtual Machine (EVM)</h4><p>A sandboxed, stack-based VM with a defined instruction set. Every full node runs the EVM identically, ensuring any two nodes processing the same transaction arrive at the same state.</p></div>
+      <div class="concept-card"><h4>Gas</h4><p>Each EVM opcode has a gas cost. A transaction specifies a gas limit and gas price. If execution exceeds the gas limit, it reverts. Gas prevents DoS via infinite loops and compensates validators for computation.</p></div>
+      <div class="concept-card"><h4>Account Model (vs UTXO)</h4><p>Ethereum uses accounts with balances, not UTXOs. Two account types: Externally Owned Accounts (controlled by private key) and Contract Accounts (controlled by code). Contracts can own ETH, maintain state, and call other contracts.</p></div>
+      <div class="concept-card"><h4>Decentralized Apps (dApps)</h4><p>Frontend code + one or more smart contracts. The "backend" is replicated across all Ethereum nodes — no single server to take down, censor, or hack. State is fully auditable.</p></div>
+      <div class="concept-card"><h4>Consensus: PoW → PoS</h4><p>Ethereum originally used Proof of Work. The Merge (2022) switched to Proof of Stake: validators stake ETH as collateral. If they behave honestly, they earn rewards; if they double-sign, their stake is slashed. Reduces energy use by ~99.9%.</p></div>
+    </div>
+
+    <p class="section-label">Course Synthesis</p>
+    <div class="insight-block">
+      <strong>The arc of the course:</strong> We started with MapReduce (parallelism), moved to GFS and Raft (fault tolerance + consensus), then to global databases like Spanner (external consistency), and now to blockchain (trustless consensus). Each step solved a new failure model.<br><br>
+      The recurring themes: <strong>fault tolerance</strong> (handle crashes without losing data), <strong>consistency</strong> (agree on a single correct state), and <strong>performance</strong> (serve millions of users with low latency). Every system in this course is an engineering answer to a specific point in this three-way tension.
+    </div>
+
+    <p class="section-label">Key Terms</p>
+    <ul class="key-list"><li>EVM</li><li>Smart contract</li><li>Gas</li><li>Solidity</li><li>EOA vs Contract account</li><li>dApp</li><li>Proof of Stake</li><li>Slashing</li><li>The Merge</li><li>Web3</li></ul>
+  </div>
+</div>
+
+    </div><!-- /content -->
+
+    <footer>
+      MIT 6.824 Distributed Systems · Spring 2020 · Prof. Robert Morris · Reference compiled from MIT OCW, paper abstracts, and lecture notes
+    </footer>
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+  // Toggle lecture open/closed
+  function toggle(headerEl) {
+    const card = headerEl.closest('.lecture');
+    card.classList.toggle('open');
+  }
+
+  // Mobile sidebar
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  // Close sidebar when clicking a link (mobile)
+  document.querySelectorAll('.sidebar-item').forEach(link => {
+    link.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.remove('open');
+    });
+  });
+
+  // Scroll progress bar
+  window.addEventListener('scroll', () => {
+    const doc = document.documentElement;
+    const scrolled = doc.scrollTop / (doc.scrollHeight - doc.clientHeight);
+    document.getElementById('progress').style.width = (scrolled * 100) + '%';
+  });
+
+  // Active sidebar item on scroll
+  const lectures = document.querySelectorAll('.lecture');
+  const sidebarItems = document.querySelectorAll('.sidebar-item');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        sidebarItems.forEach(item => {
+          item.classList.toggle('active', item.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -60% 0px' });
+
+  lectures.forEach(l => observer.observe(l));
+</script>
+</body>
+</html>
